@@ -3,47 +3,36 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>広告バツボタン消しゲーム - 極悪増殖版</title>
-    <!-- Tailwind CSSを使用してスタイリング -->
+    <title>広告バツボタン消しゲーム - 悪夢の無限ループ版</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        /* ペナルティ画面用の危険な感じの背景 */
         .fake-ad-bg {
-            background: repeating-linear-gradient(
-                45deg,
-                #ffeb3b,
-                #ffeb3b 20px,
-                #ff9800 20px,
-                #ff9800 40px
-            );
+            background: repeating-linear-gradient(45deg, #ffeb3b, #ffeb3b 20px, #ff9800 20px, #ff9800 40px);
         }
         
-        /* 警告文の点滅アニメーション */
         @keyframes pulse-fast {
             0%, 100% { opacity: 1; transform: scale(1); }
             50% { opacity: 0.9; transform: scale(1.02); }
         }
-        .animate-pulse-fast {
-            animation: pulse-fast 1s ease-in-out infinite;
-        }
+        .animate-pulse-fast { animation: pulse-fast 1s ease-in-out infinite; }
 
-        /* 広告出現時のちょっとしたアニメーション */
         @keyframes pop-in {
-            0% { transform: scale(0.8); opacity: 0; }
+            0% { transform: scale(0.5); opacity: 0; }
+            70% { transform: scale(1.05); opacity: 1; }
             100% { transform: scale(1); opacity: 1; }
         }
-        .animate-pop-in {
-            animation: pop-in 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        .animate-pop-in { animation: pop-in 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+
+        /* 画面を漂うアニメーション用 */
+        .floating-ad {
+            transition: left 1.6s ease-in-out, top 1.6s ease-in-out;
         }
 
-        /* ペナルティ画面で増殖する偽広告のアニメーション */
-        @keyframes float-ad {
-            0% { transform: translateY(0) rotate(0deg); }
-            50% { transform: translateY(-10px) rotate(2deg); }
-            100% { transform: translateY(0) rotate(-2deg); }
-        }
-        .animate-float {
-            animation: float-ad 3s ease-in-out infinite;
+        /* ブルースクリーン風 */
+        .bsod-bg {
+            background-color: #0000aa;
+            color: white;
+            font-family: 'Courier New', Courier, monospace;
         }
     </style>
 </head>
@@ -53,10 +42,18 @@
     <div class="bg-white shadow-md p-4 flex justify-between items-center z-10 relative">
         <div class="flex items-center gap-3">
             <span class="text-2xl">🖱️</span>
-            <h1 class="text-xl font-bold text-gray-800">広告バツボタン消し <span class="text-xs text-red-500 font-black">超極悪版</span></h1>
+            <h1 class="text-xl font-bold text-gray-800">広告バツボタン消し <span class="text-xs text-purple-600 font-black animate-pulse">悪夢の無限ループ版</span></h1>
         </div>
-        <div class="text-lg bg-blue-50 px-4 py-1 rounded-full border border-blue-200">
-            消した数: <span id="score" class="font-bold text-blue-600 text-2xl">0</span>
+        <div class="flex gap-4">
+            <div id="danger-container" class="text-sm bg-red-50 px-3 py-1 rounded-full border border-red-200 flex items-center transition-colors duration-300">
+                危険度: <span id="danger-level" class="font-bold text-red-600 ml-1">0%</span>
+            </div>
+            <div class="text-sm bg-yellow-50 px-3 py-1 rounded-full border border-yellow-200 flex items-center">
+                最高: <span id="high-score" class="font-bold text-yellow-600 ml-1">0</span>
+            </div>
+            <div class="text-lg bg-blue-50 px-4 py-1 rounded-full border border-blue-200">
+                消去数: <span id="score" class="font-bold text-blue-600 text-2xl">0</span>
+            </div>
         </div>
     </div>
 
@@ -64,275 +61,373 @@
     <div id="game-area" class="flex-grow relative bg-gray-200 overflow-hidden cursor-crosshair">
         
         <!-- 開始画面 -->
-        <div id="start-screen" class="absolute inset-0 bg-black/60 flex items-center justify-center z-20 backdrop-blur-sm">
-            <div class="bg-white p-8 rounded-xl text-center shadow-2xl max-w-md w-[90%] border-4 border-red-500">
+        <div id="start-screen" class="absolute inset-0 bg-black/70 flex items-center justify-center z-[9999] backdrop-blur-sm">
+            <div class="bg-white p-8 rounded-xl text-center shadow-2xl max-w-md w-[90%] border-4 border-purple-500">
                 <h2 class="text-3xl font-black text-gray-800 mb-2">広告バツ消しゲーム</h2>
-                <p class="text-red-600 font-bold mb-4">〜 終わらない広告地獄 〜</p>
+                <p class="text-purple-600 font-bold mb-4">〜 悪夢の無限ループ版 〜</p>
                 <div class="bg-gray-100 p-4 rounded mb-6 text-left text-gray-700 text-sm leading-relaxed border border-gray-300">
-                    <p class="mb-2">画面に現れる邪魔な広告の<strong>「×」</strong>を素早くクリックして消してください。</p>
-                    <ul class="list-disc pl-5 mb-2 text-xs font-bold text-red-600">
-                        <li>バツの判定は極小、さらに<span class="underline">見た目と少しズレています</span>。</li>
-                        <li>少しでもズレると即ペナルティ。</li>
-                        <li>たまに消した瞬間に広告が大量増殖します。</li>
-                        <li>ペナルティから復帰すると、さらに広告が増えています。</li>
+                    <p class="mb-2 font-bold text-red-600">【警告】カオス度が再調整されました</p>
+                    <ul class="list-disc pl-5 mb-2 text-xs font-bold text-gray-800 space-y-1">
+                        <li>ゲーム開始時から<span class="text-red-500">3個の広告</span>が出現します。</li>
+                        <li>スコアが伸びるほど、自動増殖スピードと広告の移動速度が<span class="text-red-500">跳ね上がります</span>。</li>
+                        <li>広告を消した際の増殖トラップ確率が上昇しました。</li>
+                        <li>画面内に<span class="text-red-500 text-base">15個</span>の広告が溜まると<span class="underline">システムクラッシュ（ゲームオーバー）</span>します。</li>
                     </ul>
                 </div>
-                <button id="start-btn" class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-10 rounded-full transition-transform hover:scale-105 text-lg shadow-lg">
-                    地獄へスタート
+                <button id="start-btn" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-10 rounded-full transition-transform hover:scale-105 text-lg shadow-lg">
+                    悪夢を開始する
                 </button>
             </div>
         </div>
-        
-        <!-- 広告はJavaScriptでここに動的に追加されます -->
-
     </div>
 
-    <!-- ペナルティ画面（全画面のフェイク広告） -->
-    <div id="penalty-screen" class="fixed inset-0 z-50 hidden flex flex-col bg-white overflow-hidden">
-        <!-- フェイクブラウザのツールバー風 -->
+    <!-- ペナルティ画面 -->
+    <div id="penalty-screen" class="fixed inset-0 z-[9999] hidden flex flex-col bg-white overflow-hidden">
         <div class="bg-gray-100 p-2 flex items-center border-b border-gray-300 relative z-20 shadow-md">
-            <!-- 必須となる「戻る」ボタン -->
             <button id="back-btn" class="flex items-center gap-1 bg-white hover:bg-gray-200 border border-gray-300 px-3 py-1.5 rounded-md text-sm text-gray-800 font-bold shadow-sm transition-colors active:bg-gray-300">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7" />
                 </svg>
                 戻る
             </button>
-            <div class="flex flex-grow ml-2 gap-2">
-                <button class="text-gray-400 p-1 cursor-not-allowed"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" /></svg></button>
-                <button class="text-gray-400 p-1 cursor-not-allowed"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd" /></svg></button>
+            <div class="flex-grow bg-white px-3 py-1.5 rounded-full text-sm text-gray-500 font-mono overflow-hidden whitespace-nowrap text-ellipsis border border-gray-300 mx-4 shadow-inner text-center">
+                <span class="text-red-600 font-bold">⚠️ https://</span>danger.fake-virus-alert.xyz/click-error
             </div>
-            <!-- フェイクURL -->
-            <div class="flex-grow bg-white px-3 py-1.5 rounded-full text-sm text-gray-500 font-mono overflow-hidden whitespace-nowrap text-ellipsis border border-gray-300 mx-2 shadow-inner text-center max-w-2xl">
-                <span class="text-green-600 font-bold">🔒 https://</span>danger-fake-warning.system-alert.xyz/tracking?id=miss-click
+            <!-- ウィンドウ操作ボタン (バツボタンは無効化) -->
+            <div class="flex items-center ml-2 text-gray-400 font-black">
+                <button class="px-3 py-1 cursor-not-allowed opacity-50" disabled>─</button>
+                <button class="px-3 py-1 cursor-not-allowed opacity-50" disabled>□</button>
+                <button class="px-3 py-1 cursor-not-allowed opacity-50 text-red-400" title="このウィンドウは閉じられません" disabled>✕</button>
             </div>
         </div>
         
-        <!-- フェイク広告のメインコンテンツ -->
         <div class="flex-grow fake-ad-bg flex items-center justify-center p-4 relative">
-            
-            <!-- 増殖する偽広告のコンテナ -->
-            <div id="penalty-ads-container" class="absolute inset-0 pointer-events-none z-0"></div>
-
-            <div class="bg-white p-8 md:p-12 rounded-2xl shadow-2xl max-w-3xl w-full text-center border-8 border-red-600 animate-pulse-fast relative z-10">
-                <h1 class="text-5xl md:text-6xl font-black text-red-600 mb-6 tracking-tighter">⚠️ クリックミスを検出 ⚠️</h1>
-                <p class="text-2xl md:text-3xl font-bold mb-6 text-gray-800">誤って広告本体をクリックしましたね？</p>
-                <div class="bg-red-50 p-4 rounded-lg mb-8 border border-red-200">
-                    <p class="text-lg text-gray-700 font-bold mb-2">
-                        システムが不安定になっています。<br>
-                        背後で不正なプロセスが増殖中です。
+            <div class="bg-white p-8 md:p-12 rounded-2xl shadow-2xl max-w-2xl w-full text-center border-8 border-red-600 animate-pulse-fast relative z-10">
+                <h1 class="text-4xl md:text-5xl font-black text-red-600 mb-4 tracking-tighter">⚠️ トラップ発動 ⚠️</h1>
+                <p class="text-xl md:text-2xl font-bold mb-4 text-gray-800">本体や偽ボタンをクリックしましたね？</p>
+                <div class="bg-red-50 p-4 rounded-lg mb-6 border border-red-200">
+                    <p class="text-base text-gray-700 font-bold">
+                        ペナルティとして広告が増殖します。<br>
+                        急いで戻らないとシステムがクラッシュします！
                     </p>
                 </div>
-                
-                <button class="bg-gradient-to-b from-red-500 to-red-700 hover:from-red-600 hover:to-red-800 text-white font-black text-3xl py-5 px-10 rounded-full shadow-[0_10px_0_#991b1b] active:shadow-[0_0px_0_#991b1b] active:translate-y-[10px] transition-all w-full md:w-4/5 mx-auto block mb-6">
-                    今すぐ修復する (無料)
-                </button>
+                <div class="text-6xl mb-4">🦠</div>
                 <p class="text-sm text-gray-500 font-bold bg-gray-100 inline-block px-4 py-2 rounded-full">
-                    ※元のゲームに戻るには、左上の「戻る」ボタンを押してください。
+                    ※左上の「戻る」ボタンで復帰してください
                 </p>
             </div>
         </div>
     </div>
 
+    <!-- ゲームオーバー画面（BSoD風） -->
+    <div id="game-over-screen" class="fixed inset-0 z-[9999] hidden flex flex-col bsod-bg p-8 md:p-16 overflow-y-auto">
+        <h1 class="text-3xl md:text-5xl font-bold bg-white text-blue-900 inline-block px-4 py-2 mb-8 self-start">SYSTEM_CRASH</h1>
+        <p class="text-xl md:text-2xl mb-6">A fatal error has occurred because of too many ads.</p>
+        <p class="text-lg md:text-xl mb-4">広告の数が許容量（15個）を超えました。システムは強制終了されました。</p>
+        
+        <div class="my-6 text-lg md:text-xl space-y-3 bg-blue-800/50 p-6 border-2 border-blue-400 max-w-2xl">
+            <p>* 最終消去スコア: <span id="final-score" class="font-bold text-yellow-300 text-3xl">0</span></p>
+            <p id="new-record-msg" class="text-green-400 font-bold hidden animate-pulse text-2xl">*** NEW RECORD !!! ***</p>
+            <p>* 自己ベスト: <span id="best-score" class="font-bold text-white text-2xl">0</span></p>
+            <p class="mt-4 pt-4 border-t border-blue-400/50 text-gray-300 text-sm">* プレイヤーの忍耐力: 限界</p>
+        </div>
+
+        <p class="text-lg md:text-xl mb-12">Press the button below to restart your system...</p>
+        
+        <button id="restart-btn" class="bg-white text-blue-900 font-bold py-3 px-8 rounded-none hover:bg-gray-200 self-start transition-colors border-2 border-white border-dashed mb-8">
+            システムを再起動 (もう一度プレイ)
+        </button>
+    </div>
+
     <script>
         const scoreEl = document.getElementById('score');
+        const highScoreEl = document.getElementById('high-score');
+        const dangerLevelEl = document.getElementById('danger-level');
+        const dangerContainer = document.getElementById('danger-container');
         const gameArea = document.getElementById('game-area');
         const startScreen = document.getElementById('start-screen');
         const startBtn = document.getElementById('start-btn');
         const penaltyScreen = document.getElementById('penalty-screen');
         const backBtn = document.getElementById('back-btn');
-        const penaltyAdsContainer = document.getElementById('penalty-ads-container');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const restartBtn = document.getElementById('restart-btn');
+        const finalScoreEl = document.getElementById('final-score');
+        const bestScoreEl = document.getElementById('best-score');
+        const newRecordMsgEl = document.getElementById('new-record-msg');
 
         let score = 0;
+        let highScore = 0;
         let isPlaying = false;
-        let penaltyAdInterval;
+        let autoSpawnInterval;
+        let moveIntervals = [];
+        const MAX_ADS = 15;
 
-        // 広告のバリエーションデータ
+        // 広告のバリエーション (ユーモア重視に大幅追加・変更)
         const adContents = [
-            { icon: '🎁', html: 'おめでとうございます！<br><span class="text-sm text-gray-800 font-bold">あなたは100万人目の訪問者です</span>', cta: '今すぐ受け取る' },
-            { icon: '💰', html: 'スマホで月収100万円！？<br><span class="text-sm text-gray-800 font-bold">1日5分タップするだけの簡単作業</span>', cta: '詳細を見る' },
-            { icon: '🔥', html: '【期間限定】閉店セール<br><span class="text-sm text-gray-800 font-bold">全品90%OFF！残り時間わずか</span>', cta: '会場へ急ぐ' },
-            { icon: '📱', html: '最新スマホが当たる！<br><span class="text-sm text-gray-800 font-bold">簡単なアンケートに答えるだけ</span>', cta: 'アンケート開始' },
-            { icon: '💊', html: '飲むだけで-10kg！？<br><span class="text-sm text-gray-800 font-bold">話題のサプリが今なら実質無料</span>', cta: '無料で試す' },
-            { icon: '🚨', html: 'ウイルスを検出しました<br><span class="text-sm text-gray-800 font-bold">今すぐスキャンを実行してください</span>', cta: 'スキャン開始' }
+            { icon: '🎁', title: '1億万人目の訪問者！', html: 'なんと、純金製のタワシが当たるチャンス！', cta: '今すぐ受け取る', fakeClose: 'いらない' },
+            { icon: '👵', title: '母です。携帯落としました', html: '急ぎでWebMoneyカード5万円分買ってきて！', cta: 'コンビニへ走る', fakeClose: '既読スルー' },
+            { icon: '🥬', title: 'キャベツを凝視するだけ！？', html: '専門家もドン引きした謎の視力回復メソッド', cta: '詳細を見る', fakeClose: 'そんなわけない' },
+            { icon: '🧹', title: '悪役令嬢ですが...', html: 'なぜか江戸時代で畳職人やってます【1巻無料】', cta: '試し読み', fakeClose: '興味なし' },
+            { icon: '🍄', title: 'きのこ派のあなたへ！', html: 'たけのこ派を駆逐するための極秘ツール', cta: 'ダウンロード', fakeClose: '× 閉じる' },
+            { icon: '💻', title: '警告：PCから異臭を検知', html: '今すぐスキャンしないと部屋が焼き肉臭になります', cta: '消臭を開始', fakeClose: 'ファブリーズする' },
+            { icon: '😭', title: 'クリックしてください！', html: '今月のノルマがやばいんです！店長に怒られる！', cta: '助けてあげる', fakeClose: '見捨てる' },
+            { icon: '💪', title: '1日3秒でムキムキ', html: '息を止めるだけで腹筋がバキバキに割れる魔法の粉', cta: '定期購入する', fakeClose: 'スキップ' },
+            { icon: '👽', title: '宇宙人から着信中...', html: '「ワレワレハ、サポートセンターダ」', cta: '電話に出る', fakeClose: '着信拒否' },
+            { icon: '⏬', title: 'DOWNLOAD.exe', html: 'ファイルサイズ: 0バイト (絶対に安全です)', cta: '今すぐDL', fakeClose: 'Fake Close' },
+            { icon: '🐱', title: '猫がキーボードに乗っています', html: 'fhjdkalshfjkdlas（※猫からのメッセージ）', cta: 'ちゅ〜るをあげる', fakeClose: 'どかす' },
+            { icon: '💸', title: 'スマホで簡単マイナス収入', html: '1日5分タップするだけで毎月10万円引き落とし！', cta: '口座を登録', fakeClose: '閉じる ×' }
         ];
 
         // ゲーム初期化
         function initGame() {
             score = 0;
-            scoreEl.textContent = score;
+            updateScoreUI();
             startScreen.classList.add('hidden');
             penaltyScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            newRecordMsgEl.classList.add('hidden');
             isPlaying = true;
             
             clearAllAds();
-            spawnAds(1);
+            // 最初から手応えを感じられるように、初期配置を 3個 に変更
+            spawnAds(3);
+            
+            // 自動増殖ループ開始
+            startAutoSpawn();
         }
 
-        // 指定した数だけ広告を生成して配置する
+        function updateScoreUI() {
+            scoreEl.textContent = score;
+            const currentAds = document.querySelectorAll('.ad-instance').length;
+            const dangerPercent = Math.min(100, Math.floor((currentAds / MAX_ADS) * 100));
+            dangerLevelEl.textContent = `${dangerPercent}%`;
+            
+            // 危険度に応じた緊迫感のある背景色演出
+            if (dangerPercent > 70) {
+                dangerContainer.className = "text-sm bg-red-600 text-white px-3 py-1 rounded-full border border-red-700 flex items-center animate-pulse";
+                dangerLevelEl.className = "font-bold text-yellow-300 ml-1";
+            } else if (dangerPercent > 40) {
+                dangerContainer.className = "text-sm bg-orange-100 text-orange-800 px-3 py-1 rounded-full border border-orange-300 flex items-center";
+                dangerLevelEl.className = "font-bold text-orange-600 ml-1";
+            } else {
+                dangerContainer.className = "text-sm bg-red-50 text-gray-700 px-3 py-1 rounded-full border border-red-200 flex items-center";
+                dangerLevelEl.className = "font-bold text-red-600 ml-1";
+            }
+        }
+
+        // 自動増殖ロジック
+        function startAutoSpawn() {
+            clearInterval(autoSpawnInterval);
+            if (!isPlaying) return;
+            
+            // 【再調整】スコアに応じてよりアグレッシブに短縮 (最速800msまで加速)
+            const intervalTime = Math.max(800, 2800 - (score * 80));
+            
+            autoSpawnInterval = setInterval(() => {
+                if (isPlaying && penaltyScreen.classList.contains('hidden')) {
+                    spawnAds(1);
+                }
+            }, intervalTime);
+        }
+
         function spawnAds(count) {
             if (!isPlaying) return;
             for (let i = 0; i < count; i++) {
                 setTimeout(() => {
                     if (isPlaying) {
-                        gameArea.appendChild(createAdElement());
+                        const ad = createAdElement();
+                        gameArea.appendChild(ad);
+                        startMovingAd(ad);
+                        checkGameOver();
                     }
-                }, i * 50); 
+                }, i * 150); 
             }
         }
 
-        // 広告要素を1つ生成する関数
         function createAdElement() {
             const adDiv = document.createElement('div');
-            adDiv.className = "absolute bg-white shadow-[0_10px_25px_rgba(0,0,0,0.5)] border border-gray-400 rounded-md overflow-hidden flex flex-col transition-all duration-200 ad-instance animate-pop-in";
-            adDiv.style.width = "320px";
-            adDiv.style.height = "260px";
+            adDiv.className = "absolute bg-white shadow-xl border-2 border-gray-400 rounded overflow-hidden flex flex-col ad-instance animate-pop-in floating-ad";
+            adDiv.style.width = "300px";
+            adDiv.style.height = "250px";
 
             const content = adContents[Math.floor(Math.random() * adContents.length)];
 
             adDiv.innerHTML = `
                 <!-- ヘッダー部分 -->
-                <div class="bg-gray-200 relative h-6 border-b border-gray-300">
-                    <span class="absolute left-2 top-1 text-[10px] text-gray-500 font-mono pointer-events-none">スポンサーリンク</span>
+                <div class="bg-gray-200 relative h-6 border-b border-gray-300 flex items-center justify-between px-1">
+                    <span class="text-[10px] text-gray-500 font-mono pointer-events-none">Ads by KOKUAKU</span>
                     
-                    <!-- バツボタン領域 -->
-                    <div class="absolute right-0 top-0 w-8 h-6 flex items-center justify-center">
-                        <!-- 見た目だけのフェイクの✕ (判定なし、少し右下に配置) -->
-                        <span class="text-gray-500 text-[11px] font-black pointer-events-none select-none absolute top-1 right-2">✕</span>
-                        
-                        <!-- ★本当の当たり判定 (w-1 h-1 = 4x4px。見た目の✕より少し左上にズラす) -->
-                        <div class="close-btn absolute w-1 h-1 cursor-pointer z-10 rounded-full top-0.5 right-4"></div>
+                    <!-- 本当のバツボタン領域 -->
+                    <div class="w-8 h-full relative flex items-center justify-center cursor-pointer group real-close-area hover:bg-gray-300 transition-colors">
+                        <span class="text-gray-500 text-xs font-black group-hover:text-red-500 pointer-events-none">✕</span>
                     </div>
                 </div>
                 
-                <!-- 広告本体 -->
-                <div class="flex-grow flex flex-col items-center justify-center p-4 cursor-pointer bg-gradient-to-b from-yellow-50 to-white hover:from-yellow-100 transition-colors relative overflow-hidden group">
-                    <span class="text-5xl mb-2 drop-shadow-md pointer-events-none">${content.icon}</span>
-                    <p class="text-center font-black text-red-600 leading-tight mb-4 text-lg drop-shadow-sm pointer-events-none">
-                        ${content.html}
-                    </p>
-                    <button class="bg-green-500 border-b-4 border-green-700 text-white px-6 py-2 rounded-full shadow-md text-base font-bold pointer-events-none animate-pulse">
+                <!-- 広告本体 (クリックでペナルティ) -->
+                <div class="flex-grow flex flex-col items-center justify-center p-3 cursor-pointer bg-gradient-to-b from-yellow-50 to-white hover:from-yellow-100 penalty-area relative overflow-hidden text-center">
+                    <span class="text-4xl mb-1 pointer-events-none">${content.icon}</span>
+                    <h3 class="font-black text-gray-800 text-lg leading-tight pointer-events-none">${content.title}</h3>
+                    <p class="font-bold text-red-600 text-sm mb-3 pointer-events-none">${content.html}</p>
+                    
+                    <button class="bg-green-500 border-b-4 border-green-700 text-white px-5 py-1.5 rounded-full shadow-md text-sm font-bold pointer-events-none animate-pulse mb-2">
                         ${content.cta}
                     </button>
-                    <span class="absolute bottom-2 text-[10px] text-gray-400 underline decoration-gray-400 pointer-events-none">
-                        [ 広告を閉じる ]
-                    </span>
+                    
+                    <!-- 偽の閉じるボタン (クリックでペナルティ) -->
+                    <div class="mt-auto border border-gray-400 text-gray-600 text-xs px-3 py-1 rounded bg-gray-100 hover:bg-gray-200 penalty-area z-10 shadow-sm font-bold">
+                        ${content.fakeClose}
+                    </div>
                 </div>
             `;
 
-            // 出現位置
-            const adWidth = 320;
-            const adHeight = 260;
-            const areaRect = gameArea.getBoundingClientRect();
-            
-            const maxX = areaRect.width - adWidth;
-            const maxY = areaRect.height - adHeight;
-
-            const padding = 10;
-            const randomX = Math.max(padding, Math.min(maxX - padding, Math.floor(Math.random() * maxX)));
-            const randomY = Math.max(padding, Math.min(maxY - padding, Math.floor(Math.random() * maxY)));
-
-            adDiv.style.left = `${randomX}px`;
-            adDiv.style.top = `${randomY}px`;
+            // 初期位置
+            setRandomPosition(adDiv);
 
             // --- イベントリスナー ---
 
-            // 【成功】ズレた当たり判定を押した時
-            const closeBtn = adDiv.querySelector('.close-btn');
-            closeBtn.addEventListener('click', (e) => {
+            // 【成功】バツボタン領域を押した時
+            const realCloseArea = adDiv.querySelector('.real-close-area');
+            realCloseArea.addEventListener('mousedown', (e) => {
                 e.stopPropagation(); 
-                if (!isPlaying) return;
+                if (!isPlaying || !penaltyScreen.classList.contains('hidden')) return;
 
                 score++;
-                scoreEl.textContent = score;
+                updateScoreUI();
+                startAutoSpawn(); // 難易度更新のためタイマーリセット
 
-                adDiv.remove();
+                adDiv.style.transform = 'scale(0)';
+                adDiv.style.opacity = '0';
+                setTimeout(() => {
+                    adDiv.remove();
+                    updateScoreUI();
 
-                // 増殖判定 (25%の確率)
-                if (Math.random() < 0.25) {
-                    const spawnCount = Math.floor(Math.random() * 4) + 3; // 3〜6個
-                    spawnAds(spawnCount);
-                } else {
+                    // --- 広告が0個になった時の「休ませない」処理 ---
                     const remainingAds = document.querySelectorAll('.ad-instance').length;
-                    if (remainingAds === 0) {
-                        setTimeout(() => spawnAds(1), 100);
+                    if (remainingAds === 0 && isPlaying) {
+                        setTimeout(() => {
+                            // 絶望感を煽るために確定で「2〜3個」即降らせる
+                            const spawnCount = Math.floor(Math.random() * 2) + 2; 
+                            spawnAds(spawnCount);
+                        }, 250);
                     }
+                }, 200);
+
+                // 【トラップ】消した時にも一定確率で分裂する罠 (確率を25%に引き上げ、高スコアほど凶悪に)
+                const splitChance = 0.25 + (score * 0.005);
+                if (Math.random() < Math.min(0.5, splitChance)) {
+                    const spawnCount = Math.floor(Math.random() * 2) + 1; // 1〜2個
+                    spawnAds(spawnCount);
                 }
             });
 
-            // 【失敗】広告全体をクリックした時
-            adDiv.addEventListener('click', () => {
-                if (!isPlaying) return;
-                showPenalty();
+            // 【失敗】広告全体（偽ボタン含む）をクリックした時
+            const penaltyAreas = adDiv.querySelectorAll('.penalty-area');
+            penaltyAreas.forEach(area => {
+                area.addEventListener('mousedown', (e) => {
+                    e.stopPropagation();
+                    if (!isPlaying || !penaltyScreen.classList.contains('hidden')) return;
+                    showPenalty();
+                });
             });
 
             return adDiv;
         }
 
+        function setRandomPosition(element) {
+            const adWidth = 300;
+            const adHeight = 250;
+            const areaRect = gameArea.getBoundingClientRect();
+            
+            const maxX = areaRect.width - adWidth;
+            const maxY = areaRect.height - adHeight;
+
+            const randomX = Math.max(0, Math.min(maxX, Math.floor(Math.random() * maxX)));
+            const randomY = Math.max(0, Math.min(maxY, Math.floor(Math.random() * maxY)));
+
+            element.style.left = `${randomX}px`;
+            element.style.top = `${randomY}px`;
+            
+            // 重なり順をランダムにして立体的なカオス感を出す
+            element.style.zIndex = Math.floor(Math.random() * 100);
+        }
+
+        // 広告をゆっくり動かすロジック
+        function startMovingAd(ad) {
+            // 【再調整】スコアが増えると動きが格段にスピードアップする (最速1秒ごとにワープ)
+            const moveTime = Math.max(1000, 2600 - (score * 60));
+            
+            const interval = setInterval(() => {
+                if(document.body.contains(ad) && isPlaying && penaltyScreen.classList.contains('hidden')) {
+                    setRandomPosition(ad);
+                } else if (!document.body.contains(ad)) {
+                    clearInterval(interval);
+                }
+            }, moveTime);
+            
+            moveIntervals.push(interval);
+        }
+
         function clearAllAds() {
             document.querySelectorAll('.ad-instance').forEach(ad => ad.remove());
+            moveIntervals.forEach(clearInterval);
+            moveIntervals = [];
+            updateScoreUI();
         }
 
-        // --- ペナルティ画面の処理 ---
-
-        function showPenalty() {
-            clearAllAds(); // ゲーム画面の広告を消す
-            penaltyAdsContainer.innerHTML = ''; // 以前のペナルティ広告をクリア
-            penaltyScreen.classList.remove('hidden');
-
-            // 警告画面の背景で偽広告を次々と増殖させる演出
-            penaltyAdInterval = setInterval(createPenaltyAd, 500);
+        function checkGameOver() {
+            const currentAds = document.querySelectorAll('.ad-instance').length;
+            updateScoreUI();
             
-            // 最初にいくつか表示しておく
-            for(let i=0; i<3; i++) createPenaltyAd();
-        }
-
-        // ペナルティ画面の背景に表示される触れない偽広告
-        function createPenaltyAd() {
-            if (penaltyScreen.classList.contains('hidden')) return;
-
-            const adDiv = document.createElement('div');
-            adDiv.className = "absolute bg-white shadow-lg border border-gray-400 rounded-md p-2 flex flex-col items-center justify-center opacity-60 animate-float";
-            
-            // ランダムなサイズと内容
-            const isSmall = Math.random() > 0.5;
-            adDiv.style.width = isSmall ? "150px" : "250px";
-            adDiv.style.height = isSmall ? "100px" : "180px";
-            
-            const content = adContents[Math.floor(Math.random() * adContents.length)];
-            adDiv.innerHTML = `
-                <span class="${isSmall ? 'text-2xl' : 'text-4xl'} mb-1">${content.icon}</span>
-                <p class="text-center font-bold text-red-600 ${isSmall ? 'text-xs' : 'text-sm'}">${content.html}</p>
-            `;
-
-            // ランダムな位置
-            const randomX = Math.random() * 80; // 0-80%
-            const randomY = Math.random() * 80;
-            adDiv.style.left = `${randomX}%`;
-            adDiv.style.top = `${randomY}%`;
-            
-            // ランダムな重なり順
-            adDiv.style.zIndex = Math.floor(Math.random() * 10);
-
-            penaltyAdsContainer.appendChild(adDiv);
-
-            // 増えすぎないように古いものを消す
-            if (penaltyAdsContainer.childElementCount > 15) {
-                penaltyAdsContainer.firstElementChild.remove();
+            if (currentAds >= MAX_ADS && isPlaying) {
+                triggerGameOver();
             }
         }
 
-        startBtn.addEventListener('click', initGame);
+        // --- ペナルティ画面 ---
+        function showPenalty() {
+            penaltyScreen.classList.remove('hidden');
+        }
 
-        // 復帰処理
         backBtn.addEventListener('click', () => {
-            clearInterval(penaltyAdInterval);
             penaltyScreen.classList.add('hidden');
-            penaltyAdsContainer.innerHTML = '';
             
-            // ★ペナルティから復帰した時は、罰として最初から複数個(3〜5個)増えた状態で再開する
-            const punishCount = Math.floor(Math.random() * 3) + 3;
-            spawnAds(punishCount);
+            // ペナルティから復帰した時は、スコアに応じた数のペナルティ広告をスポーン (1〜3個)
+            const basePunish = Math.floor(Math.random() * 2) + 1; // 1〜2
+            const extraPunish = score > 10 ? 1 : 0; // スコア10を超えると+1個追加
+            spawnAds(basePunish + extraPunish);
+            
+            // 戻った直後にゲームオーバー判定しないよう少し待つ
+            setTimeout(checkGameOver, 500);
+        });
+
+        // --- ゲームオーバー処理 ---
+        function triggerGameOver() {
+            isPlaying = false;
+            clearInterval(autoSpawnInterval);
+            
+            finalScoreEl.textContent = score;
+            
+            // ハイスコアの更新判定
+            if (score > highScore) {
+                highScore = score;
+                highScoreEl.textContent = highScore;
+                newRecordMsgEl.classList.remove('hidden');
+            } else {
+                newRecordMsgEl.classList.add('hidden');
+            }
+            bestScoreEl.textContent = highScore;
+            
+            gameOverScreen.classList.remove('hidden');
+        }
+
+        startBtn.addEventListener('click', initGame);
+        restartBtn.addEventListener('click', initGame);
+
+        // ウィンドウリサイズ時に広告が画面外に出ないようにする
+        window.addEventListener('resize', () => {
+            if(isPlaying) {
+                document.querySelectorAll('.ad-instance').forEach(ad => setRandomPosition(ad));
+            }
         });
 
     </script>
